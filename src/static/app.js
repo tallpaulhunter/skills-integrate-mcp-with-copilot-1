@@ -9,6 +9,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const loginClose = document.getElementById("login-close");
   const loginForm = document.getElementById("login-form");
   const loginMessage = document.getElementById("login-message");
+  const userMenu = document.querySelector(".user-menu");
+  const userMenuOptions = document.getElementById("user-menu-options");
+  const loginMenuOption = document.getElementById("login-menu-option");
+  const logoutMenuOption = document.getElementById("logout-menu-option");
 
   let authToken = sessionStorage.getItem("teacherAuthToken");
 
@@ -16,14 +20,33 @@ document.addEventListener("DOMContentLoaded", () => {
     if (authToken) {
       signupContainer.classList.remove("hidden");
       userMenuButton.classList.add("logged-in");
-      userMenuButton.setAttribute("aria-label", "Log out");
-      userMenuButton.title = "Log out";
+      userMenuButton.setAttribute("aria-label", "Teacher menu");
+      userMenuButton.title = "Teacher menu";
+      loginMenuOption.classList.add("hidden");
+      logoutMenuOption.classList.remove("hidden");
     } else {
       signupContainer.classList.add("hidden");
       userMenuButton.classList.remove("logged-in");
-      userMenuButton.setAttribute("aria-label", "Teacher login");
-      userMenuButton.title = "Teacher login";
+      userMenuButton.setAttribute("aria-label", "Teacher menu");
+      userMenuButton.title = "Teacher menu";
+      loginMenuOption.classList.remove("hidden");
+      logoutMenuOption.classList.add("hidden");
     }
+  }
+
+  function closeUserMenu() {
+    userMenuOptions.classList.add("hidden");
+    userMenuButton.setAttribute("aria-expanded", "false");
+  }
+
+  function logOut() {
+    authToken = null;
+    sessionStorage.removeItem("teacherAuthToken");
+    sessionStorage.removeItem("teacherUsername");
+    closeUserMenu();
+    closeLoginModal();
+    updateAdminUI();
+    fetchActivities();
   }
 
   function openLoginModal() {
@@ -38,15 +61,27 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   userMenuButton.addEventListener("click", () => {
-    if (authToken) {
-      authToken = null;
-      sessionStorage.removeItem("teacherAuthToken");
-      sessionStorage.removeItem("teacherUsername");
-      updateAdminUI();
-      fetchActivities();
-      return;
+    const isOpen = !userMenuOptions.classList.contains("hidden");
+    userMenuOptions.classList.toggle("hidden", isOpen);
+    userMenuButton.setAttribute("aria-expanded", String(!isOpen));
+  });
+
+  loginMenuOption.addEventListener("click", () => {
+    closeUserMenu();
+    if (!authToken) openLoginModal();
+  });
+
+  logoutMenuOption.addEventListener("click", logOut);
+
+  document.addEventListener("click", (event) => {
+    if (!userMenu.contains(event.target)) closeUserMenu();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      closeUserMenu();
+      closeLoginModal();
     }
-    openLoginModal();
   });
 
   loginClose.addEventListener("click", closeLoginModal);

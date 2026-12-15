@@ -5,9 +5,12 @@ A super simple FastAPI application that allows students to view and sign up
 for extracurricular activities at Mergington High School.
 """
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Header, Body
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
+from pydantic import BaseModel
+import secrets
+import json
 import os
 from pathlib import Path
 
@@ -18,6 +21,49 @@ app = FastAPI(title="Mergington High School API",
 current_dir = Path(__file__).parent
 app.mount("/static", StaticFiles(directory=os.path.join(Path(__file__).parent,
           "static")), name="static")
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+TEACHERS_FILE = Path(__file__).parent / "teachers.json"
+active_tokens = set()
+
+
+def load_teachers():
+    with open(TEACHERS_FILE, "r", encoding="utf-8") as file:
+        return json.load(file)
+
+
+def authenticate(username: str = None, password: str = None,
+                 authorization: str = None,
+                 x_auth_token: str = None):
+    if authorization:
+        scheme, _, token = authorization.partition(" ")
+        if scheme.lower() == "bearer" and token in active_tokens:
+            return True
+
+    if x_auth_token and x_auth_token in active_tokens:
+        return True
+
+    if username and password:
+        teachers = load_teachers()
+        teacher_password = teachers.get(username)
+        if isinstance(teacher_password, dict):
+            teacher_password = teacher_password.get("password")
+        if teacher_password and secrets.compare_digest(password, teacher_password):
+            return True
+
+    return False
+
+
+def require_teacher(username: str = None, password: str = None,
+                    authorization: str = Header(default=None),
+                    x_auth_token: str = Header(default=None)):
+    if not authenticate(username, password, authorization, x_auth_token):
+        raise HTTPException(status_code=401, detail="Teacher login required")
 
 # In-memory activity database
 activities = {
@@ -88,9 +134,33 @@ def get_activities():
     return activities
 
 
+@app.post("/login")
+def login(credentials: LoginRequest = Body(default=None),
+          username: str = None, password: str = None):
+    """Authenticate a teacher and return a temporary admin token."""
+    if credentials:
+        username = credentials.username
+        password = credentials.password
+
+    if not authenticate(username, password):
+        raise HTTPException(status_code=401, detail="Invalid username or password")
+
+    token = secrets.token_urlsafe(32)
+    active_tokens.add(token)
+    return {"token": token, "username": username}
+
+
 @app.post("/activities/{activity_name}/signup")
-def signup_for_activity(activity_name: str, email: str):
+def signup_for_activity(activity_name: str, email: str,
+                        username: str = None, password: str = None,
+                        teacher_username: str = None, teacher_password: str = None,
+                        authorization: str = Header(default=None),
+                        x_auth_token: str = Header(default=None)):
     """Sign up a student for an activity"""
+    username = username or teacher_username
+    password = password or teacher_password
+    require_teacher(username, password, authorization, x_auth_token)
+
     # Validate activity exists
     if activity_name not in activities:
         raise HTTPException(status_code=404, detail="Activity not found")
@@ -111,8 +181,16 @@ def signup_for_activity(activity_name: str, email: str):
 
 
 @app.delete("/activities/{activity_name}/unregister")
-def unregister_from_activity(activity_name: str, email: str):
+def unregister_from_activity(activity_name: str, email: str,
+                             username: str = None, password: str = None,
+                             teacher_username: str = None, teacher_password: str = None,
+                             authorization: str = Header(default=None),
+                             x_auth_token: str = Header(default=None)):
     """Unregister a student from an activity"""
+    username = username or teacher_username
+    password = password or teacher_password
+    require_teacher(username, password, authorization, x_auth_token)
+
     # Validate activity exists
     if activity_name not in activities:
         raise HTTPException(status_code=404, detail="Activity not found")

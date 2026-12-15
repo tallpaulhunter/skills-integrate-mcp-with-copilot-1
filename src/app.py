@@ -150,6 +150,27 @@ def login(credentials: LoginRequest = Body(default=None),
     return {"token": token, "username": username}
 
 
+@app.get("/session")
+def get_session(x_auth_token: str = Header(default=None),
+                authorization: str = Header(default=None)):
+    """Check whether the browser's teacher token is still active."""
+    if authenticate(authorization=authorization, x_auth_token=x_auth_token):
+        return {"authenticated": True}
+    raise HTTPException(status_code=401, detail="Not logged in")
+
+
+@app.post("/logout")
+def logout(x_auth_token: str = Header(default=None),
+           authorization: str = Header(default=None)):
+    """Invalidate a teacher token."""
+    token = x_auth_token
+    if authorization and authorization.lower().startswith("bearer "):
+        token = authorization.partition(" ")[2]
+    if token:
+        active_tokens.discard(token)
+    return {"message": "Logged out"}
+
+
 @app.post("/activities/{activity_name}/signup")
 def signup_for_activity(activity_name: str, email: str,
                         username: str = None, password: str = None,

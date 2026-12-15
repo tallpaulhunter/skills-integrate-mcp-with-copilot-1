@@ -43,6 +43,52 @@ header {
   background-color: #c5cae9;
 }
 
+.user-menu {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  z-index: 20;
+}
+
+.user-menu .user-menu-button {
+  position: static;
+  display: block;
+}
+
+.user-menu-options {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  min-width: 110px;
+  overflow: hidden;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  background: white;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+.user-menu-options.hidden {
+  display: none;
+}
+
+.user-menu-options button {
+  display: block;
+  width: 100%;
+  border-radius: 0;
+  background: white;
+  color: #1a237e;
+  text-align: left;
+}
+
+.user-menu-options button.hidden,
+.user-menu-options button[hidden] {
+  display: none !important;
+}
+
+.user-menu-options button:hover {
+  background: #eef0ff;
+}
+
 .login-modal {
   position: fixed;
   inset: 0;

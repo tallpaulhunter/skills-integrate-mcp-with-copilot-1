@@ -8,10 +8,17 @@
   </head>
   <body>
     <header>
-      <button id="user-menu-button" class="user-menu-button" type="button"
-              aria-label="Teacher login" aria-expanded="false">
-        <span aria-hidden="true">👤</span>
-      </button>
+      <div class="user-menu">
+        <button id="user-menu-button" class="user-menu-button" type="button"
+                aria-label="Teacher menu" aria-expanded="false"
+                aria-controls="user-menu-options">
+          <span aria-hidden="true">👤</span>
+        </button>
+        <div id="user-menu-options" class="user-menu-options hidden">
+          <button id="login-menu-option" type="button" hidden>Login</button>
+          <button id="logout-menu-option" type="button" hidden>Logout</button>
+        </div>
+      </div>
       <h1>Mergington High School</h1>
       <h2>Extracurricular Activities</h2>
     </header>

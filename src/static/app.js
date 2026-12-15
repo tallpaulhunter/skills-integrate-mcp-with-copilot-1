@@ -2,7 +2,90 @@ document.addEventListener("DOMContentLoaded", () => {
   const activitiesList = document.getElementById("activities-list");
   const activitySelect = document.getElementById("activity");
   const signupForm = document.getElementById("signup-form");
+  const signupContainer = document.getElementById("signup-container");
   const messageDiv = document.getElementById("message");
+  const userMenuButton = document.getElementById("user-menu-button");
+  const loginModal = document.getElementById("login-modal");
+  const loginClose = document.getElementById("login-close");
+  const loginForm = document.getElementById("login-form");
+  const loginMessage = document.getElementById("login-message");
+
+  let authToken = sessionStorage.getItem("teacherAuthToken");
+
+  function updateAdminUI() {
+    if (authToken) {
+      signupContainer.classList.remove("hidden");
+      userMenuButton.classList.add("logged-in");
+      userMenuButton.setAttribute("aria-label", "Log out");
+      userMenuButton.title = "Log out";
+    } else {
+      signupContainer.classList.add("hidden");
+      userMenuButton.classList.remove("logged-in");
+      userMenuButton.setAttribute("aria-label", "Teacher login");
+      userMenuButton.title = "Teacher login";
+    }
+  }
+
+  function openLoginModal() {
+    loginModal.classList.remove("hidden");
+    loginMessage.classList.add("hidden");
+    document.getElementById("username").focus();
+  }
+
+  function closeLoginModal() {
+    loginModal.classList.add("hidden");
+    loginForm.reset();
+  }
+
+  userMenuButton.addEventListener("click", () => {
+    if (authToken) {
+      authToken = null;
+      sessionStorage.removeItem("teacherAuthToken");
+      sessionStorage.removeItem("teacherUsername");
+      updateAdminUI();
+      fetchActivities();
+      return;
+    }
+    openLoginModal();
+  });
+
+  loginClose.addEventListener("click", closeLoginModal);
+  loginModal.addEventListener("click", (event) => {
+    if (event.target === loginModal) closeLoginModal();
+  });
+
+  loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const username = document.getElementById("username").value;
+    const password = document.getElementById("password").value;
+
+    try {
+      const response = await fetch("/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      const result = await response.json();
+
+      if (response.ok) {
+        authToken = result.token;
+        sessionStorage.setItem("teacherAuthToken", authToken);
+        sessionStorage.setItem("teacherUsername", result.username);
+        closeLoginModal();
+        updateAdminUI();
+        fetchActivities();
+      } else {
+        loginMessage.textContent = result.detail || "Login failed";
+        loginMessage.className = "message error";
+        loginMessage.classList.remove("hidden");
+      }
+    } catch (error) {
+      loginMessage.textContent = "Unable to contact the server.";
+      loginMessage.className = "message error";
+      loginMessage.classList.remove("hidden");
+      console.error("Error logging in:", error);
+    }
+  });
 
   // Function to fetch activities from API
   async function fetchActivities() {
@@ -30,7 +113,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 ${details.participants
                   .map(
                     (email) =>
-                      `<li><span class="participant-email">${email}</span><button class="delete-btn" data-activity="${name}" data-email="${email}">❌</button></li>`
+                      `<li><span class="participant-email">${email}</span>${authToken ? `<button class="delete-btn" data-activity="${name}" data-email="${email}" aria-label="Unregister ${email}">❌</button>` : ""}</li>`
                   )
                   .join("")}
               </ul>
@@ -80,6 +163,7 @@ document.addEventListener("DOMContentLoaded", () => {
         )}/unregister?email=${encodeURIComponent(email)}`,
         {
           method: "DELETE",
+          headers: { "X-Auth-Token": authToken },
         }
       );
 
@@ -124,6 +208,7 @@ document.addEventListener("DOMContentLoaded", () => {
         )}/signup?email=${encodeURIComponent(email)}`,
         {
           method: "POST",
+          headers: { "X-Auth-Token": authToken },
         }
       );
 
@@ -156,5 +241,6 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Initialize app
+  updateAdminUI();
   fetchActivities();
 });

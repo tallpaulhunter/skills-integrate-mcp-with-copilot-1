@@ -5,7 +5,8 @@ A super simple FastAPI application that allows students to view and sign up for 
 ## Features
 
 - View all available extracurricular activities
-- Sign up for activities
+- Teacher-only registration and unregister actions
+- Teacher login through the in-page user menu
 
 ## Getting Started
 
@@ -24,6 +25,12 @@ A super simple FastAPI application that allows students to view and sign up for 
 3. Open your browser and go to:
    - API documentation: http://localhost:8000/docs
    - Alternative documentation: http://localhost:8000/redoc
+
+## Teacher Login
+
+Teachers are listed in `teachers.json`. The initial local account is
+`admin` / `admin123`. Replace or extend this file to assign teacher accounts.
+Passwords are stored in the JSON file as described for this non-database setup.
 
 ## API Endpoints
 

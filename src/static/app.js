@@ -23,14 +23,18 @@ document.addEventListener("DOMContentLoaded", () => {
       userMenuButton.setAttribute("aria-label", "Teacher menu");
       userMenuButton.title = "Teacher menu";
       loginMenuOption.classList.add("hidden");
+      loginMenuOption.hidden = true;
       logoutMenuOption.classList.remove("hidden");
+      logoutMenuOption.hidden = false;
     } else {
       signupContainer.classList.add("hidden");
       userMenuButton.classList.remove("logged-in");
       userMenuButton.setAttribute("aria-label", "Teacher menu");
       userMenuButton.title = "Teacher menu";
       loginMenuOption.classList.remove("hidden");
+      loginMenuOption.hidden = false;
       logoutMenuOption.classList.add("hidden");
+      logoutMenuOption.hidden = true;
     }
   }
 
@@ -39,14 +43,45 @@ document.addEventListener("DOMContentLoaded", () => {
     userMenuButton.setAttribute("aria-expanded", "false");
   }
 
-  function logOut() {
+  async function logOut() {
+    const tokenToInvalidate = authToken;
     authToken = null;
     sessionStorage.removeItem("teacherAuthToken");
     sessionStorage.removeItem("teacherUsername");
+    if (tokenToInvalidate) {
+      await fetch("/logout", {
+        method: "POST",
+        headers: { "X-Auth-Token": tokenToInvalidate },
+      }).catch(() => {});
+    }
     closeUserMenu();
     closeLoginModal();
     updateAdminUI();
     fetchActivities();
+  }
+
+  async function validateSession() {
+    if (!authToken) {
+      updateAdminUI();
+      return;
+    }
+
+    try {
+      const response = await fetch("/session", {
+        headers: { "X-Auth-Token": authToken },
+      });
+      if (!response.ok) {
+        authToken = null;
+        sessionStorage.removeItem("teacherAuthToken");
+        sessionStorage.removeItem("teacherUsername");
+      }
+    } catch (error) {
+      authToken = null;
+      sessionStorage.removeItem("teacherAuthToken");
+      sessionStorage.removeItem("teacherUsername");
+      console.error("Error validating teacher session:", error);
+    }
+    updateAdminUI();
   }
 
   function openLoginModal() {
@@ -276,6 +311,6 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Initialize app
-  updateAdminUI();
+  validateSession();
   fetchActivities();
 });

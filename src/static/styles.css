@@ -80,6 +80,11 @@ header {
   text-align: left;
 }
 
+.user-menu-options button.hidden,
+.user-menu-options button[hidden] {
+  display: none !important;
+}
+
 .user-menu-options button:hover {
   background: #eef0ff;
 }
